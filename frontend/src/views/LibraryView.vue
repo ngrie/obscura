@@ -2,7 +2,7 @@
 import { CloudUpload, Plus, SearchX, TriangleAlert, X } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { errorText } from '@/api/errors'
 import EmptyState from '@/components/EmptyState.vue'
 import FilterChips from '@/components/FilterChips.vue'
@@ -18,6 +18,7 @@ import UploadDialog from '@/components/UploadDialog.vue'
 import UploadQueue from '@/components/UploadQueue.vue'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useIncrementalList } from '@/composables/useIncrementalList'
 import { useToast } from '@/composables/useToast'
 import { t } from '@/i18n'
 import { readPref, writePref } from '@/lib/uiPrefs'
@@ -32,6 +33,18 @@ const vault = useVaultStore()
 const toast = useToast()
 const { items, results, recent, isFiltering, loaded, loadError, activeTagFilters, kind } =
   storeToRefs(catalog)
+
+const {
+  visible: visibleResults,
+  hasMore,
+  limit,
+} = useIncrementalList(results, useTemplateRef<HTMLElement>('sentinel'), [
+  () => catalog.query,
+  () => catalog.kind,
+  () => catalog.tagFilters,
+  () => catalog.sortKey,
+  () => catalog.sortDir,
+])
 
 const sidebarCollapsed = ref(readPref('sidebarCollapsed', false))
 const filtersOpen = ref(false)
@@ -243,7 +256,7 @@ useEventListener(window, 'beforeunload', (e: BeforeUnloadEvent) => {
               v-if="results.length"
               class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] sm:gap-4 2xl:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]"
             >
-              <MediaCard v-for="item in results" :key="item.id" :item="item" />
+              <MediaCard v-for="item in visibleResults" :key="item.id" :item="item" />
             </div>
             <div v-else class="flex flex-col items-center gap-3 py-20 text-center">
               <SearchX class="size-8 text-muted-foreground/60" />
@@ -253,6 +266,7 @@ useEventListener(window, 'beforeunload', (e: BeforeUnloadEvent) => {
                 {{ t('library.resetFilters') }}
               </Button>
             </div>
+            <div v-if="hasMore" :key="limit" ref="sentinel" aria-hidden="true" />
           </section>
         </template>
       </main>

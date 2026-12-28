@@ -29,7 +29,6 @@ const state = ref<'loading' | 'loaded' | 'error'>('loading')
       >
         <FileText class="size-6 sm:size-12" stroke-width="1.25" />
       </div>
-      <div v-else-if="state === 'loading'" class="absolute inset-0 animate-pulse bg-white/[0.04]" />
       <div
         v-else-if="state === 'error'"
         class="absolute inset-0 flex items-center justify-center text-muted-foreground/60"
@@ -56,7 +55,7 @@ const state = ref<'loading' | 'loaded' | 'error'>('loading')
         class="absolute inset-0 flex items-center justify-center opacity-0 transition-[opacity,transform] duration-200 group-hover/card:opacity-100 group-focus-visible/card:opacity-100"
       >
         <span
-          class="flex size-11 scale-90 items-center justify-center rounded-full bg-black/40 text-white ring-1 ring-white/25 backdrop-blur-sm transition-transform duration-200 group-hover/card:scale-100"
+          class="flex size-11 scale-90 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/25 transition-transform duration-200 group-hover/card:scale-100"
         >
           <Play v-if="item.kind === 'video'" class="size-5 translate-x-px fill-current" />
           <Maximize2 v-else class="size-4.5" />
@@ -64,7 +63,7 @@ const state = ref<'loading' | 'loaded' | 'error'>('loading')
       </div>
 
       <span
-        class="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-white/85 uppercase backdrop-blur-sm"
+        class="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-white/85 uppercase"
       >
         <KindIcon :kind="item.kind" class="size-3" />
         {{ t(`kind.${item.kind}`) }}
@@ -79,7 +78,7 @@ const state = ref<'loading' | 'loaded' | 'error'>('loading')
       </div>
       <span
         v-if="cornerLabel(item)"
-        class="absolute top-2 right-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[11px] font-medium text-white/90 tabular-nums backdrop-blur-sm"
+        class="absolute top-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-white/90 tabular-nums"
       >
         {{ cornerLabel(item) }}
       </span>
