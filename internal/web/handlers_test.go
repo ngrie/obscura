@@ -714,6 +714,9 @@ func TestManualLockCancelsUploadInProgress(t *testing.T) {
 		resp.Body.Close()
 		statusc <- resp.StatusCode
 	}()
+	if err := mw.WriteField("upload_id", "upload-1"); err != nil {
+		t.Fatal(err)
+	}
 	fw, err := mw.CreateFormFile("file", "Secret-Name.mp4")
 	if err != nil {
 		t.Fatal(err)
@@ -727,6 +730,9 @@ func TestManualLockCancelsUploadInProgress(t *testing.T) {
 		for _, j := range e.jobs.List() {
 			if j.State == media.StateUploading && j.BytesReceived > 0 {
 				jobID = j.ID
+				if j.UploadID != "upload-1" {
+					t.Errorf("upload ID of running upload: %q", j.UploadID)
+				}
 			}
 		}
 		if jobID == "" {
@@ -795,6 +801,10 @@ func TestUploadValidation(t *testing.T) {
 		"bad tags":            {{name: "tags", data: []byte(`["a"]`)}, file},
 		"bad tags after file": {file, {name: "tags", data: []byte(`{"a": "b"}`)}},
 		"bad bool":            {{name: "downscale_720p", data: []byte("maybe")}, file},
+		"empty upload ID":     {{name: "upload_id"}, file},
+		"bad upload ID":       {{name: "upload_id", data: []byte("a b")}, file},
+		"long upload ID":      {{name: "upload_id", data: bytes.Repeat([]byte("x"), 65)}, file},
+		"late upload ID":      {file, {name: "upload_id", data: []byte("x")}},
 		"long title":          {{name: "title", data: bytes.Repeat([]byte("x"), catalog.MaxTitleLen+1)}, file},
 		"huge title field":    {{name: "title", data: bytes.Repeat([]byte("x"), maxFieldBytes+1)}, file},
 	} {

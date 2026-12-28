@@ -9,14 +9,20 @@ const upload = vi.hoisted(() => ({
   reject: null as ((e: unknown) => void) | null,
   progress: null as ((loaded: number, total: number) => void) | null,
   calls: 0,
+  ids: [] as string[],
 }))
 
 vi.mock('@/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api')>()
   return {
     ...actual,
-    uploadFile: (_params: unknown, onProgress: (l: number, t: number) => void) => {
+    uploadFile: (
+      _params: unknown,
+      uploadId: string,
+      onProgress: (l: number, t: number) => void,
+    ) => {
       upload.calls++
+      upload.ids.push(uploadId)
       upload.progress = onProgress
       return {
         promise: new Promise((resolve, reject) => {
@@ -56,6 +62,7 @@ describe('jobs store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     upload.calls = 0
+    upload.ids = []
   })
 
   it('tracks upload progress and then the server job', async () => {
@@ -108,6 +115,21 @@ describe('jobs store', () => {
     expect(store.busyCount).toBe(1)
   })
 
+  it('recognizes the job of its own upload before the upload completes', () => {
+    const store = useJobsStore()
+    store.enqueue(params(), 'video')
+    store.applyJobs([
+      job({ id: 'own', state: 'uploading', upload_id: upload.ids[0] }),
+      job({ id: 'foreign', state: 'uploading', upload_id: 'foreign' }),
+      job({ id: 'anonymous', state: 'uploading' }),
+    ])
+    expect(store.entries.map((e) => e.key)).toEqual([
+      `local:${store.uploads[0]!.id}`,
+      'job:foreign',
+      'job:anonymous',
+    ])
+  })
+
   it('marks failed uploads and allows a retry', async () => {
     const store = useJobsStore()
     store.enqueue(params(), 'video')
@@ -118,6 +140,7 @@ describe('jobs store', () => {
     store.retry(id)
     expect(store.entries[0]?.state).toBe('uploading')
     expect(upload.calls).toBe(2)
+    expect(upload.ids[1]).not.toBe(upload.ids[0])
   })
 
   it('translates errors of failed uploads when the language changes', async () => {

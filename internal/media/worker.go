@@ -54,6 +54,7 @@ func (s State) Active() bool {
 // names. Error is a fixed generic message, safe to show and to log.
 type Job struct {
 	ID            string       `json:"id"`
+	UploadID      string       `json:"upload_id,omitempty"` // chosen by the client
 	State         State        `json:"state"`
 	BytesReceived int64        `json:"bytes_received"`
 	Kind          catalog.Kind `json:"kind,omitempty"`
@@ -326,8 +327,9 @@ type Upload struct {
 }
 
 // BeginUpload creates a job in state "uploading". The upload's input is
-// encrypted with a fresh random key that never leaves memory.
-func (m *Manager) BeginUpload(dst Destination) (*Upload, error) {
+// encrypted with a fresh random key that never leaves memory. uploadID is
+// optional and only reported back in the job.
+func (m *Manager) BeginUpload(dst Destination, uploadID string) (*Upload, error) {
 	if dst.Store == nil || len(dst.DEK) != cryptoio.KeySize {
 		return nil, fmt.Errorf("%w: destination", ErrInvalid)
 	}
@@ -356,7 +358,7 @@ func (m *Manager) BeginUpload(dst Destination) (*Upload, error) {
 		staging: path,
 		key:     key,
 		dst:     Destination{Store: dst.Store, DEK: bytes.Clone(dst.DEK)},
-		info:    Job{ID: id, State: StateUploading, CreatedAt: now, UpdatedAt: now},
+		info:    Job{ID: id, UploadID: uploadID, State: StateUploading, CreatedAt: now, UpdatedAt: now},
 	}
 	u := &Upload{m: m, j: j, fw: fw}
 	j.upload = u

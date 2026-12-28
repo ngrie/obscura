@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -633,9 +634,12 @@ type uploadResponse struct {
 	Job   media.Job `json:"job"`
 }
 
+var uploadIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
 type uploadFields struct {
-	seen map[string]bool
-	opts media.Options
+	seen     map[string]bool
+	uploadID string
+	opts     media.Options
 }
 
 func (f *uploadFields) set(name, value string) error {
@@ -662,6 +666,11 @@ func (f *uploadFields) set(name, value string) error {
 			return err
 		}
 		f.opts.Downscale720p = b
+	case "upload_id":
+		if !uploadIDPattern.MatchString(value) {
+			return errors.New("upload_id must be 1 to 64 letters, digits, hyphens or underscores")
+		}
+		f.uploadID = value
 	default:
 		return fmt.Errorf("unknown field %q", name)
 	}
@@ -769,6 +778,11 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		name := part.FormName()
 		if name != "file" {
+			// The job is already visible to clients without the ID by then.
+			if name == "upload_id" && up != nil {
+				writeError(w, http.StatusBadRequest, "invalid_input", "upload_id must precede the file")
+				return
+			}
 			limit := int64(maxFieldBytes)
 			if name == "tags" {
 				limit = maxTagsBytes
@@ -793,7 +807,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		var beginErr error
 		if !s.use(w, func(u auth.Unlocked) error {
-			up, beginErr = s.jobs.BeginUpload(media.Destination{Store: u.Store, DEK: u.DEK})
+			up, beginErr = s.jobs.BeginUpload(media.Destination{Store: u.Store, DEK: u.DEK}, fields.uploadID)
 			return nil
 		}) {
 			return

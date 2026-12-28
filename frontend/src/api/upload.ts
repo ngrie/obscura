@@ -19,10 +19,12 @@ export interface UploadHandle {
  */
 export function uploadFile(
   params: UploadParams,
+  uploadId: string,
   onProgress: (loaded: number, total: number) => void,
 ): UploadHandle {
   const xhr = new XMLHttpRequest()
   const form = new FormData()
+  form.append('upload_id', uploadId)
   form.append('title', params.title)
   if (Object.keys(params.tags).length > 0) form.append('tags', JSON.stringify(params.tags))
   if (params.downscale720p) form.append('downscale_720p', 'true')

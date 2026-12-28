@@ -11,6 +11,7 @@ import {
 } from '@/api'
 import { errorText, jobErrorText } from '@/api/errors'
 import { t } from '@/i18n'
+import { randomId } from '@/lib/randomId'
 
 export type UploadPhase = 'pending' | 'uploading' | 'submitted' | 'failed' | 'canceled'
 
@@ -22,6 +23,8 @@ export interface LocalUpload {
   loaded: number
   phase: UploadPhase
   params: UploadParams
+  /** Identifies the job while the upload is running; new for every attempt. */
+  uploadId?: string
   jobId?: string
   /** Kept untranslated so the text follows a language switch. */
   error?: unknown
@@ -68,8 +71,10 @@ export const useJobsStore = defineStore('jobs', () => {
   const entries = computed<QueueEntry[]>(() => {
     const out: QueueEntry[] = []
     const own = new Set<string>()
+    const ownUploads = new Set<string>()
     for (const u of uploads.value) {
       if (u.jobId) own.add(u.jobId)
+      if (u.uploadId) ownUploads.add(u.uploadId)
       const key = `local:${u.id}`
       if (dismissed.value.has(key)) continue
       const entry: QueueEntry = {
@@ -98,7 +103,8 @@ export const useJobsStore = defineStore('jobs', () => {
     }
     // Jobs started from another browser or tab, while they are running.
     for (const j of jobs.value) {
-      if (own.has(j.id) || !active.includes(j.state) || dismissed.value.has(`job:${j.id}`)) continue
+      if (own.has(j.id) || (j.upload_id && ownUploads.has(j.upload_id))) continue
+      if (!active.includes(j.state) || dismissed.value.has(`job:${j.id}`)) continue
       out.push({
         key: `job:${j.id}`,
         label: t('queue.otherSession'),
@@ -184,7 +190,9 @@ export const useJobsStore = defineStore('jobs', () => {
     if (!next) return
     const id = next.id
     next.phase = 'uploading'
-    const handle = uploadFile(next.params, (loaded) => {
+    const uploadId = randomId()
+    next.uploadId = uploadId
+    const handle = uploadFile(next.params, uploadId, (loaded) => {
       const u = find(id)
       if (u) u.loaded = loaded
     })

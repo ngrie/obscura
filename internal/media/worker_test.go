@@ -57,7 +57,7 @@ func (e *testEnv) dst() Destination { return Destination{Store: e.store, DEK: e.
 
 func (e *testEnv) submit(t *testing.T, data []byte, opts Options) Job {
 	t.Helper()
-	u, err := e.m.BeginUpload(e.dst())
+	u, err := e.m.BeginUpload(e.dst(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func (e *testEnv) assertNoLeftovers(t *testing.T) {
 
 func TestCancelDuringUpload(t *testing.T) {
 	e := newTestEnv(t, false)
-	u, err := e.m.BeginUpload(e.dst())
+	u, err := e.m.BeginUpload(e.dst(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestCancelDuringUpload(t *testing.T) {
 
 func TestAbortUpload(t *testing.T) {
 	e := newTestEnv(t, false)
-	u, err := e.m.BeginUpload(e.dst())
+	u, err := e.m.BeginUpload(e.dst(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestSubmitInvalidOptions(t *testing.T) {
 		"title": {Title: strings.Repeat("x", catalog.MaxTitleLen+1)},
 		"tags":  {Tags: map[string][]string{"": {"x"}}},
 	} {
-		u, err := e.m.BeginUpload(e.dst())
+		u, err := e.m.BeginUpload(e.dst(), "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -278,7 +278,7 @@ func TestSubscribeAndClose(t *testing.T) {
 	e := newTestEnv(t, false)
 	ch, unsub := e.m.Subscribe()
 	ch2, _ := e.m.Subscribe()
-	u, err := e.m.BeginUpload(e.dst())
+	u, err := e.m.BeginUpload(e.dst(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func TestSubscribeAndClose(t *testing.T) {
 	if j, _ := e.m.Get(u.ID()); j.State != StateCanceled {
 		t.Errorf("open upload not canceled by Close: %+v", j)
 	}
-	if _, err := e.m.BeginUpload(e.dst()); !errors.Is(err, ErrClosed) {
+	if _, err := e.m.BeginUpload(e.dst(), ""); !errors.Is(err, ErrClosed) {
 		t.Errorf("BeginUpload after Close: %v", err)
 	}
 	ch3, unsub3 := e.m.Subscribe()
@@ -318,7 +318,7 @@ func TestSubscribeAndClose(t *testing.T) {
 func TestBeginUploadValidation(t *testing.T) {
 	e := newTestEnv(t, false)
 	for _, d := range []Destination{{}, {Store: e.store}, {Store: e.store, DEK: []byte("short")}} {
-		if _, err := e.m.BeginUpload(d); !errors.Is(err, ErrInvalid) {
+		if _, err := e.m.BeginUpload(d, ""); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%+v: %v", d, err)
 		}
 	}
@@ -367,7 +367,7 @@ func TestPruneFinished(t *testing.T) {
 	e := newTestEnv(t, false, func(c *Config) { c.KeepFinished = 2 })
 	var ids []string
 	for range 4 {
-		u, err := e.m.BeginUpload(e.dst())
+		u, err := e.m.BeginUpload(e.dst(), "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -375,7 +375,7 @@ func TestPruneFinished(t *testing.T) {
 		ids = append(ids, u.ID())
 		time.Sleep(time.Millisecond) // distinct UpdatedAt
 	}
-	active, err := e.m.BeginUpload(e.dst())
+	active, err := e.m.BeginUpload(e.dst(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +394,7 @@ func TestConcurrentUploads(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 8 {
 		wg.Go(func() {
-			u, err := e.m.BeginUpload(e.dst())
+			u, err := e.m.BeginUpload(e.dst(), "")
 			if err != nil {
 				t.Error(err)
 				return

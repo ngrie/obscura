@@ -28,6 +28,7 @@ export type JobError = 'canceled' | 'unsupported format' | 'invalid input' | 'pr
 
 export interface Job {
   id: string
+  upload_id?: string
   state: JobState
   bytes_received: number
   kind?: Kind
