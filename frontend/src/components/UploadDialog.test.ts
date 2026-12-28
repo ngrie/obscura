@@ -69,6 +69,15 @@ describe('UploadDialog', () => {
     expect(flagged[0]?.textContent).toContain('max. 2 KiB')
   })
 
+  it('offers entering text until files are selected', async () => {
+    const wrapper = await setup([])
+    all('[data-testid="write-text"]')[0]?.click()
+    expect(wrapper.emitted('writeText')).toHaveLength(1)
+    wrapper.vm.addFiles([file('a.png', 'image/png')])
+    await nextTick()
+    expect(all('[data-testid="write-text"]')).toHaveLength(0)
+  })
+
   it('enqueues every valid file with its options', async () => {
     const jobs = useJobsStore()
     const enqueue = vi.spyOn(jobs, 'enqueue').mockImplementation(() => {})

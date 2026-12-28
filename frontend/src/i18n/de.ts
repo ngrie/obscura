@@ -146,6 +146,7 @@ export const de = {
     hint: 'Videos, Bilder (JPEG, PNG, WebP, AVIF), GIFs und Textdateien (UTF-8) – max. {max} pro Datei. Dateinamen bleiben im Browser.',
     drop: 'Dateien hierher ziehen oder auswählen',
     multiple: 'Mehrere Dateien möglich',
+    writeText: 'Oder Text direkt eingeben',
     unknownFormat: 'Format unbekannt – der Server prüft die Datei',
     tooLarge: 'Zu groß (max. {max})',
     removeFile: 'Datei entfernen',
@@ -154,6 +155,15 @@ export const de = {
     videoSizeHint: 'Seitenverhältnis bleibt erhalten, kleinere Videos werden nicht vergrößert',
     originalSize: 'Original',
     submit: 'Hochladen | {n} Datei hochladen | {n} Dateien hochladen',
+  },
+  text: {
+    new: 'Neuer Text',
+    hint: 'Der Text wird verschlüsselt gespeichert. Ohne Titel wird die erste Zeile übernommen.',
+    submit: 'Speichern',
+    discardConfirm: 'Text verwerfen?',
+    discardHint: 'Deine Eingaben wurden noch nicht gespeichert.',
+    discard: 'Verwerfen',
+    keepEditing: 'Weiter bearbeiten',
   },
   queue: {
     label: 'Uploads',

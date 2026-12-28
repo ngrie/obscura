@@ -147,6 +147,7 @@ export const en: Messages = {
     hint: 'Videos, images (JPEG, PNG, WebP, AVIF), GIFs and text files (UTF-8) – max. {max} per file. File names never leave your browser.',
     drop: 'Drag files here or click to choose',
     multiple: 'You can add several files',
+    writeText: 'Or enter text directly',
     unknownFormat: 'Unknown format – the server will check the file',
     tooLarge: 'Too large (max. {max})',
     removeFile: 'Remove file',
@@ -155,6 +156,15 @@ export const en: Messages = {
     videoSizeHint: 'keeps the aspect ratio, smaller videos are not enlarged',
     originalSize: 'Original',
     submit: 'Upload | Upload {n} file | Upload {n} files',
+  },
+  text: {
+    new: 'New text',
+    hint: 'The text is stored encrypted. Without a title, the first line is used.',
+    submit: 'Save',
+    discardConfirm: 'Discard text?',
+    discardHint: 'Your changes have not been saved yet.',
+    discard: 'Discard',
+    keepEditing: 'Keep editing',
   },
   queue: {
     label: 'Uploads',

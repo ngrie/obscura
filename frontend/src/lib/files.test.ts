@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { fitsUploadLimit, guessKind, titleFromFileName } from './files'
+import {
+  exceededUploadLimit,
+  fitsUploadLimit,
+  guessKind,
+  titleFromFileName,
+  titleFromText,
+} from './files'
 
 describe('guessKind', () => {
   it.each([
@@ -24,6 +30,28 @@ describe('titleFromFileName', () => {
     expect(titleFromFileName('Urlaub_2024_Strand.mp4')).toBe('Urlaub 2024 Strand')
     expect(titleFromFileName('no-extension')).toBe('no-extension')
     expect(titleFromFileName('v1.2 final.mov')).toBe('v1.2 final')
+  })
+})
+
+describe('titleFromText', () => {
+  it('uses the first line that is not blank', () => {
+    expect(titleFromText('\n  \n  Einkauf \t heute \nMilch')).toBe('Einkauf heute')
+    expect(titleFromText(' \n ')).toBe('')
+  })
+
+  it('shortens long lines without splitting characters', () => {
+    expect(titleFromText('😀'.repeat(80))).toBe('😀'.repeat(80))
+    expect(titleFromText('😀'.repeat(81))).toBe(`${'😀'.repeat(79)}…`)
+  })
+})
+
+describe('exceededUploadLimit', () => {
+  it('applies the text limit to texts only', () => {
+    const limits = { maxTextBytes: 10, maxUploadBytes: 1024 * 1024 }
+    expect(exceededUploadLimit('text', 10, limits)).toBe(0)
+    expect(exceededUploadLimit('text', 11, limits)).toBe(10)
+    expect(exceededUploadLimit('image', 11, limits)).toBe(0)
+    expect(exceededUploadLimit('image', 1024 * 1024, limits)).toBe(1024 * 1024)
   })
 })
 

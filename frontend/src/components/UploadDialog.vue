@@ -14,13 +14,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { t } from '@/i18n'
-import { fitsUploadLimit, guessKind, textExtensions, titleFromFileName } from '@/lib/files'
+import { exceededUploadLimit, guessKind, textExtensions, titleFromFileName } from '@/lib/files'
 import { formatBytes } from '@/lib/format'
 import { useCatalogStore } from '@/stores/catalog'
 import { useJobsStore } from '@/stores/jobs'
 import { useVaultStore } from '@/stores/vault'
 
 const open = defineModel<boolean>('open', { required: true })
+const emit = defineEmits<{ writeText: [] }>()
 
 interface Draft {
   id: number
@@ -48,13 +49,7 @@ const accept = [
 ].join(',')
 
 const maxBytes = computed(() => vault.maxUploadBytes)
-/** The size limit a file exceeds, or 0. */
-function exceededLimit(d: Draft): number {
-  if (d.kind === 'text' && vault.maxTextBytes > 0 && d.file.size > vault.maxTextBytes) {
-    return vault.maxTextBytes
-  }
-  return fitsUploadLimit(d.file.size, maxBytes.value) ? 0 : maxBytes.value
-}
+const exceededLimit = (d: Draft) => exceededUploadLimit(d.kind, d.file.size, vault)
 const hasVideo = computed(() => drafts.value.some((d) => d.kind === 'video'))
 const valid = computed(() => drafts.value.filter((d) => !exceededLimit(d)))
 
@@ -153,6 +148,16 @@ defineExpose({ addFiles })
         data-testid="file-input"
         @change="onPick"
       />
+      <Button
+        v-if="!drafts.length"
+        variant="link"
+        size="sm"
+        class="justify-self-center text-muted-foreground hover:text-foreground"
+        data-testid="write-text"
+        @click="emit('writeText')"
+      >
+        {{ t('upload.writeText') }}
+      </Button>
 
       <ul v-if="drafts.length" class="space-y-2">
         <li

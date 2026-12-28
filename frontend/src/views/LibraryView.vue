@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CloudUpload, SearchX, TriangleAlert, X } from '@lucide/vue'
+import { CloudUpload, Plus, SearchX, TriangleAlert, X } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -12,6 +12,7 @@ import MediaCardSkeleton from '@/components/MediaCardSkeleton.vue'
 import MediaRow from '@/components/MediaRow.vue'
 import PasswordDialog from '@/components/PasswordDialog.vue'
 import SortMenu from '@/components/SortMenu.vue'
+import TextDialog from '@/components/TextDialog.vue'
 import TopBar from '@/components/TopBar.vue'
 import UploadDialog from '@/components/UploadDialog.vue'
 import UploadQueue from '@/components/UploadQueue.vue'
@@ -35,6 +36,7 @@ const { items, results, recent, isFiltering, loaded, loadError, activeTagFilters
 const sidebarCollapsed = ref(readPref('sidebarCollapsed', false))
 const filtersOpen = ref(false)
 const uploadOpen = ref(false)
+const textOpen = ref(false)
 const queueExpanded = ref(true)
 const passwordOpen = ref(false)
 const locking = ref(false)
@@ -69,6 +71,11 @@ function openUpload(files?: Iterable<File>) {
   if (files) uploadDialog.value?.addFiles(files)
 }
 
+function openText() {
+  uploadOpen.value = false
+  textOpen.value = true
+}
+
 async function lock() {
   locking.value = true
   try {
@@ -93,7 +100,7 @@ async function logout() {
 let dragDepth = 0
 const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false
 useEventListener(window, 'dragenter', (e: DragEvent) => {
-  if (!hasFiles(e) || uploadOpen.value) return
+  if (!hasFiles(e) || uploadOpen.value || textOpen.value) return
   dragDepth++
   dropActive.value = true
 })
@@ -217,7 +224,17 @@ useEventListener(window, 'beforeunload', (e: BeforeUnloadEvent) => {
                 {{ t(isFiltering ? 'library.results' : 'library.all') }}
               </h2>
               <span class="text-sm text-muted-foreground tabular-nums">{{ results.length }}</span>
-              <div class="ml-auto">
+              <div class="ml-auto flex items-center gap-2">
+                <Button
+                  v-if="kind === 'text'"
+                  variant="outline"
+                  size="sm"
+                  data-testid="new-text"
+                  @click="openText"
+                >
+                  <Plus />
+                  {{ t('text.new') }}
+                </Button>
                 <SortMenu />
               </div>
             </div>
@@ -252,7 +269,8 @@ useEventListener(window, 'beforeunload', (e: BeforeUnloadEvent) => {
       </SheetContent>
     </Sheet>
 
-    <UploadDialog ref="uploadDialog" v-model:open="uploadOpen" />
+    <UploadDialog ref="uploadDialog" v-model:open="uploadOpen" @write-text="openText" />
+    <TextDialog v-model:open="textOpen" />
     <PasswordDialog v-model:open="passwordOpen" />
     <UploadQueue v-model:expanded="queueExpanded" />
 
