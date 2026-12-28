@@ -24,7 +24,7 @@ your master password unlocks: media, thumbnails, titles and tags.
   and filters based on free-form `key: value` tags.
 - **Plays in the browser.** Uploaded videos (MP4, MOV, MKV, WebM, AVI, …)
   become MP4: H.264 is kept without re-encoding, everything else is transcoded.
-  Optional downscaling to 720p.
+  Optional downscaling to 1080p or 720p.
 - **Originals stay untouched.** Images (JPEG, PNG, WebP, AVIF), GIFs and text
   files (UTF-8, up to 5 MiB) are kept bit for bit.
 - **Instant seeking.** Videos are decrypted on the fly, straight from the
@@ -292,8 +292,8 @@ With an `https` origin the session cookie is `__Host-obscura_session`
 These values must fit together:
 
 - **`/work` tmpfs** must hold the largest output video plus some slack. When a
-  video is remuxed, the output is about as large as the upload; a 720p
-  transcode is usually much smaller. Images, GIFs and text files need almost
+  video is remuxed, the output is about as large as the upload; a
+  downscaled transcode is usually much smaller. Images, GIFs and text files need almost
   nothing there.
   With `OBSCURA_WORKERS` > 1 the requirement multiplies.
 - **`mem_limit`** = tmpfs size + 1–2 GB for Obscura and ffmpeg. The tmpfs

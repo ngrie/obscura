@@ -660,12 +660,12 @@ func (f *uploadFields) set(name, value string) error {
 			return err
 		}
 		f.opts.Tags = tags
-	case "downscale_720p":
-		b, err := parseBool(value)
+	case "downscale":
+		edge, err := parseDownscale(value)
 		if err != nil {
 			return err
 		}
-		f.opts.Downscale720p = b
+		f.opts.Downscale = edge
 	case "upload_id":
 		if !uploadIDPattern.MatchString(value) {
 			return errors.New("upload_id must be 1 to 64 letters, digits, hyphens or underscores")
@@ -677,14 +677,15 @@ func (f *uploadFields) set(name, value string) error {
 	return nil
 }
 
-func parseBool(s string) (bool, error) {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "", "0", "false", "off", "no":
-		return false, nil
-	case "1", "true", "on", "yes":
-		return true, nil
+func parseDownscale(s string) (int, error) {
+	if s == "" {
+		return 0, nil
 	}
-	return false, errors.New("downscale_720p must be a boolean")
+	edge, err := strconv.Atoi(s)
+	if err != nil || !media.ValidDownscale(edge) {
+		return 0, errors.New("downscale must be 720 or 1080")
+	}
+	return edge, nil
 }
 
 // ParseTags parses the tags field: a JSON object mapping category names to

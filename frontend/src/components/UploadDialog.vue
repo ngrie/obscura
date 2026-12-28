@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { CloudUpload, Upload, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
-import type { Kind, Tags } from '@/api'
+import type { Downscale, Kind, Tags } from '@/api'
 import KindIcon from '@/components/KindIcon.vue'
 import TagEditor from '@/components/TagEditor.vue'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogDescription,
@@ -37,7 +36,8 @@ const jobs = useJobsStore()
 let nextId = 1
 const drafts = ref<Draft[]>([])
 const tags = ref<Tags>({})
-const downscale = ref(false)
+const downscale = ref<Downscale | null>(null)
+const downscaleOptions: (Downscale | null)[] = [null, 1080, 720]
 const dragging = ref(false)
 const fileInput = ref<HTMLInputElement>()
 
@@ -65,7 +65,7 @@ watch(open, (isOpen) => {
 function reset() {
   drafts.value = []
   tags.value = {}
-  downscale.value = false
+  downscale.value = null
   dragging.value = false
 }
 
@@ -103,7 +103,7 @@ function submit() {
         file: d.file,
         title: d.title.trim(),
         tags: { ...tags.value },
-        downscale720p: d.kind === 'video' && downscale.value,
+        downscale: d.kind === 'video' ? downscale.value : null,
       },
       d.kind,
     )
@@ -206,14 +206,28 @@ defineExpose({ addFiles })
         <TagEditor v-model="tags" :known="catalog.knownTags" />
       </section>
 
-      <label
-        v-if="hasVideo"
-        class="flex cursor-pointer items-center gap-3 text-sm"
-        data-testid="downscale"
-      >
-        <Checkbox v-model="downscale" />
-        {{ t('upload.downscale') }}
-      </label>
+      <fieldset v-if="hasVideo" data-testid="downscale">
+        <legend class="mb-2 text-sm font-medium">
+          {{ t('upload.videoSize') }}
+          <span class="font-normal text-muted-foreground">· {{ t('upload.videoSizeHint') }}</span>
+        </legend>
+        <div class="inline-flex gap-1 rounded-lg border border-white/[0.07] bg-white/[0.02] p-1">
+          <label
+            v-for="edge in downscaleOptions"
+            :key="edge ?? 'original'"
+            class="relative cursor-pointer rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground has-checked:bg-primary/15 has-checked:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring"
+          >
+            <input
+              v-model="downscale"
+              type="radio"
+              name="downscale"
+              :value="edge"
+              class="sr-only"
+            />
+            {{ edge ? `${edge}p` : t('upload.originalSize') }}
+          </label>
+        </div>
+      </fieldset>
 
       <DialogFooter class="gap-2">
         <Button variant="ghost" @click="open = false">{{ t('common.cancel') }}</Button>

@@ -90,9 +90,14 @@ type Destination struct {
 type Options struct {
 	Title string
 	Tags  map[string][]string
-	// Downscale720p limits the shorter edge of a video to 720 px. Videos
-	// that are already small enough are not touched (no upscaling).
-	Downscale720p bool
+	// Downscale limits the shorter edge of a video to this many pixels, 0
+	// keeps the size. See ValidDownscale for the supported values. Videos that
+	// are already small enough are not touched (no upscaling).
+	Downscale int
+}
+
+func ValidDownscale(edge int) bool {
+	return edge == 0 || edge == 720 || edge == 1080
 }
 
 // Manager runs upload jobs. It owns the loopback listener that feeds staged
@@ -124,7 +129,7 @@ type job struct {
 
 	title     string
 	tags      map[string][]string
-	downscale bool
+	downscale int
 
 	plan *videoPlan // for tests
 
@@ -397,12 +402,15 @@ func (u *Upload) Submit(opts Options) (Job, error) {
 	if j.title, err = catalog.NormalizeTitle(opts.Title); err == nil {
 		j.tags, err = catalog.NormalizeTags(opts.Tags)
 	}
+	if err == nil && !ValidDownscale(opts.Downscale) {
+		err = fmt.Errorf("unsupported downscale value %d", opts.Downscale)
+	}
 	if err != nil {
 		u.mu.Unlock()
 		u.abort(StateFailed, ErrInvalid)
 		return Job{}, fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
-	j.downscale = opts.Downscale720p
+	j.downscale = opts.Downscale
 	if err := u.fw.Commit(); err != nil {
 		u.mu.Unlock()
 		u.abort(StateFailed, ErrProcessing)

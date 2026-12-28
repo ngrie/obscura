@@ -3,7 +3,7 @@ import type { Item, ItemPatch, Job, Status } from './types'
 
 export * from './types'
 export { ApiError, onUnauthorized } from './client'
-export { uploadFile, type UploadParams, type UploadHandle } from './upload'
+export { uploadFile, type Downscale, type UploadParams, type UploadHandle } from './upload'
 export { subscribeJobs, type JobEventHandlers } from './events'
 
 export const api = {

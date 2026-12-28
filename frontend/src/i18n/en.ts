@@ -151,7 +151,9 @@ export const en: Messages = {
     tooLarge: 'Too large (max. {max})',
     removeFile: 'Remove file',
     forAllFiles: 'for all files',
-    downscale: 'Downscale to 720p (keeps the aspect ratio)',
+    videoSize: 'Video size',
+    videoSizeHint: 'keeps the aspect ratio, smaller videos are not enlarged',
+    originalSize: 'Original',
     submit: 'Upload | Upload {n} file | Upload {n} files',
   },
   queue: {

@@ -46,7 +46,7 @@ describe('UploadDialog', () => {
     expect(body().textContent).toContain('1 MiB pro Datei')
   })
 
-  it('offers the 720p option only when a video is selected', async () => {
+  it('offers downscaling only when a video is selected', async () => {
     await setup([file('a.png', 'image/png')])
     expect(all('[data-testid="downscale"]')).toHaveLength(0)
     document.body.innerHTML = ''
@@ -74,7 +74,10 @@ describe('UploadDialog', () => {
     const enqueue = vi.spyOn(jobs, 'enqueue').mockImplementation(() => {})
     const wrapper = await setup([file('clip.mp4', 'video/mp4'), file('bild.png', 'image/png')])
 
-    body().querySelector<HTMLElement>('[data-testid="downscale"] button')?.click()
+    const sizes = all('[data-testid="downscale"] label')
+    expect(sizes.map((l) => l.textContent?.trim())).toEqual(['Original', '1080p', '720p'])
+    expect(sizes[0]?.querySelector('input')?.checked).toBe(true)
+    sizes[1]?.querySelector('input')?.click()
     await nextTick()
     body().querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click()
     await flushPromises()
@@ -82,13 +85,13 @@ describe('UploadDialog', () => {
     expect(enqueue).toHaveBeenCalledTimes(2)
     expect(enqueue.mock.calls[0]?.[0]).toMatchObject({
       title: 'clip',
-      downscale720p: true,
+      downscale: 1080,
       tags: {},
     })
     expect(enqueue.mock.calls[0]?.[1]).toBe('video')
     expect(enqueue.mock.calls[1]?.[0]).toMatchObject({
       title: 'bild',
-      downscale720p: false,
+      downscale: null,
     })
     expect(wrapper.props('open')).toBe(false)
   })

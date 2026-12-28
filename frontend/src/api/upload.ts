@@ -1,11 +1,15 @@
 import { ApiError, parseRetryAfter, toApiError } from './client'
 import type { Tags, UploadAccepted } from './types'
 
+/** Target length of a video's shorter edge in pixels. */
+export type Downscale = 720 | 1080
+
 export interface UploadParams {
   file: File
   title: string
   tags: Tags
-  downscale720p: boolean
+  /** null keeps the original size. */
+  downscale: Downscale | null
 }
 
 export interface UploadHandle {
@@ -27,7 +31,7 @@ export function uploadFile(
   form.append('upload_id', uploadId)
   form.append('title', params.title)
   if (Object.keys(params.tags).length > 0) form.append('tags', JSON.stringify(params.tags))
-  if (params.downscale720p) form.append('downscale_720p', 'true')
+  if (params.downscale) form.append('downscale', String(params.downscale))
   form.append('file', params.file)
 
   const promise = new Promise<UploadAccepted>((resolve, reject) => {

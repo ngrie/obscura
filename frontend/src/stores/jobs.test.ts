@@ -52,7 +52,7 @@ function params(name = 'clip.mp4', size = 100) {
     file: new File([new Uint8Array(size)], name),
     title: 'Clip',
     tags: {},
-    downscale720p: false,
+    downscale: null,
   }
 }
 

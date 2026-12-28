@@ -196,8 +196,9 @@ func TestAbortUpload(t *testing.T) {
 func TestSubmitInvalidOptions(t *testing.T) {
 	e := newTestEnv(t, false)
 	for name, opts := range map[string]Options{
-		"title": {Title: strings.Repeat("x", catalog.MaxTitleLen+1)},
-		"tags":  {Tags: map[string][]string{"": {"x"}}},
+		"title":     {Title: strings.Repeat("x", catalog.MaxTitleLen+1)},
+		"tags":      {Tags: map[string][]string{"": {"x"}}},
+		"downscale": {Downscale: 480},
 	} {
 		u, err := e.m.BeginUpload(e.dst(), "")
 		if err != nil {

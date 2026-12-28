@@ -16,6 +16,7 @@ import (
 
 func TestPlanVideo(t *testing.T) {
 	h264 := &probeStream{CodecName: "h264", PixFmt: "yuv420p", Width: 1920, Height: 1080}
+	uhd := &probeStream{CodecName: "h264", PixFmt: "yuv420p", Width: 3840, Height: 2160}
 	small := &probeStream{CodecName: "h264", PixFmt: "yuv420p", Width: 1280, Height: 720}
 	portrait := &probeStream{CodecName: "h264", PixFmt: "yuv420p", Width: 1080, Height: 1920}
 	aac := &probeStream{CodecName: "aac"}
@@ -23,20 +24,22 @@ func TestPlanVideo(t *testing.T) {
 	tests := []struct {
 		name      string
 		v, a      *probeStream
-		downscale bool
+		downscale int
 		want      videoPlan
 	}{
-		{"h264 aac remux", h264, aac, false, videoPlan{copyVideo: true, copyAudio: true, hasAudio: true}},
-		{"h264 ac3", h264, ac3, false, videoPlan{copyVideo: true, hasAudio: true}},
-		{"h264 no audio", h264, nil, false, videoPlan{copyVideo: true}},
-		{"h264 downscale", h264, aac, true, videoPlan{copyAudio: true, hasAudio: true, downscale: true}},
-		{"portrait downscale", portrait, nil, true, videoPlan{downscale: true}},
-		{"720p downscale is no-op", small, aac, true, videoPlan{copyVideo: true, copyAudio: true, hasAudio: true}},
-		{"hevc", &probeStream{CodecName: "hevc", PixFmt: "yuv420p", Width: 640, Height: 360}, aac, false, videoPlan{copyAudio: true, hasAudio: true}},
-		{"h264 10-bit", &probeStream{CodecName: "h264", Profile: "High 10", PixFmt: "yuv420p10le", Width: 640, Height: 360}, nil, false, videoPlan{}},
-		{"h264 444", &probeStream{CodecName: "h264", PixFmt: "yuv444p", Width: 640, Height: 360}, nil, false, videoPlan{}},
-		{"h264 full range", &probeStream{CodecName: "h264", PixFmt: "yuvj420p", Width: 640, Height: 360}, nil, false, videoPlan{}},
-		{"vp9 opus", &probeStream{CodecName: "vp9", PixFmt: "yuv420p", Width: 640, Height: 360}, &probeStream{CodecName: "opus"}, false, videoPlan{hasAudio: true}},
+		{"h264 aac remux", h264, aac, 0, videoPlan{copyVideo: true, copyAudio: true, hasAudio: true}},
+		{"h264 ac3", h264, ac3, 0, videoPlan{copyVideo: true, hasAudio: true}},
+		{"h264 no audio", h264, nil, 0, videoPlan{copyVideo: true}},
+		{"h264 downscale", h264, aac, 720, videoPlan{copyAudio: true, hasAudio: true, downscale: 720}},
+		{"portrait downscale", portrait, nil, 720, videoPlan{downscale: 720}},
+		{"720p downscale is no-op", small, aac, 720, videoPlan{copyVideo: true, copyAudio: true, hasAudio: true}},
+		{"1080p downscale", uhd, aac, 1080, videoPlan{copyAudio: true, hasAudio: true, downscale: 1080}},
+		{"1080p downscale is no-op", h264, aac, 1080, videoPlan{copyVideo: true, copyAudio: true, hasAudio: true}},
+		{"hevc", &probeStream{CodecName: "hevc", PixFmt: "yuv420p", Width: 640, Height: 360}, aac, 0, videoPlan{copyAudio: true, hasAudio: true}},
+		{"h264 10-bit", &probeStream{CodecName: "h264", Profile: "High 10", PixFmt: "yuv420p10le", Width: 640, Height: 360}, nil, 0, videoPlan{}},
+		{"h264 444", &probeStream{CodecName: "h264", PixFmt: "yuv444p", Width: 640, Height: 360}, nil, 0, videoPlan{}},
+		{"h264 full range", &probeStream{CodecName: "h264", PixFmt: "yuvj420p", Width: 640, Height: 360}, nil, 0, videoPlan{}},
+		{"vp9 opus", &probeStream{CodecName: "vp9", PixFmt: "yuv420p", Width: 640, Height: 360}, &probeStream{CodecName: "opus"}, 0, videoPlan{hasAudio: true}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -74,9 +77,11 @@ func TestVideoPlanArgs(t *testing.T) {
 		}
 	}
 
-	ds := join(videoPlan{downscale: true})
-	if !strings.Contains(ds, "-vf "+downscaleFilter) || strings.Contains(ds, "-c:a") {
-		t.Errorf("downscale args: %s", ds)
+	for _, edge := range []int{720, 1080} {
+		ds := join(videoPlan{downscale: edge})
+		if !strings.Contains(ds, "-vf "+downscaleFilter(edge)) || strings.Contains(ds, "-c:a") {
+			t.Errorf("downscale args for %d: %s", edge, ds)
+		}
 	}
 }
 

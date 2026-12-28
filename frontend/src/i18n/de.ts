@@ -150,7 +150,9 @@ export const de = {
     tooLarge: 'Zu groß (max. {max})',
     removeFile: 'Datei entfernen',
     forAllFiles: 'für alle Dateien',
-    downscale: 'Auf 720p verkleinern (Seitenverhältnis beibehalten)',
+    videoSize: 'Videogröße',
+    videoSizeHint: 'Seitenverhältnis bleibt erhalten, kleinere Videos werden nicht vergrößert',
+    originalSize: 'Original',
     submit: 'Hochladen | {n} Datei hochladen | {n} Dateien hochladen',
   },
   queue: {

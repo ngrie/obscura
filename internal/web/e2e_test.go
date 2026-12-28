@@ -248,7 +248,7 @@ func TestEndToEndZeroCleartext(t *testing.T) {
 		"-c:v", "libx264", "-preset", "ultrafast", "-crf", "35", "-pix_fmt", "yuv420p")
 	resp = e.upload(e.client,
 		part{name: "title", data: []byte(title)},
-		part{name: "downscale_720p", data: []byte("true")},
+		part{name: "downscale", data: []byte("720")},
 		part{name: "file", filename: videoName, data: big},
 	)
 	expectStatus(t, resp, http.StatusAccepted)

@@ -273,22 +273,27 @@ func TestIntegrationVideo(t *testing.T) {
 		},
 		{
 			name: "downscale landscape", need: []string{"libx264"}, file: "in.mp4",
-			args: concat(lavfiVideo(1920, 1080, 5, 1), h264), opts: Options{Downscale720p: true},
+			args: concat(lavfiVideo(1920, 1080, 5, 1), h264), opts: Options{Downscale: 720},
 			w: 1280, h: 720, dur: 1,
 		},
 		{
 			name: "downscale portrait", need: []string{"libx264"}, file: "in.mp4",
-			args: concat(lavfiVideo(1080, 1920, 5, 1), h264), opts: Options{Downscale720p: true},
+			args: concat(lavfiVideo(1080, 1920, 5, 1), h264), opts: Options{Downscale: 720},
 			w: 720, h: 1280, dur: 1,
 		},
 		{
+			name: "downscale to 1080p", need: []string{"libx264"}, file: "in.mp4",
+			args: concat(lavfiVideo(2560, 1440, 5, 1), h264), opts: Options{Downscale: 1080},
+			w: 1920, h: 1080, dur: 1,
+		},
+		{
 			name: "downscale odd portrait", need: []string{"ffv1"}, file: "in.mkv",
-			args: concat(lavfiVideo(1001, 1999, 5, 1), []string{"-c:v", "ffv1"}), opts: Options{Downscale720p: true},
+			args: concat(lavfiVideo(1001, 1999, 5, 1), []string{"-c:v", "ffv1"}), opts: Options{Downscale: 720},
 			w: 720, h: 1438, dur: 1,
 		},
 		{
 			name: "downscale odd landscape", need: []string{"ffv1"}, file: "in.mkv",
-			args: concat(lavfiVideo(1999, 1001, 5, 1), []string{"-c:v", "ffv1"}), opts: Options{Downscale720p: true},
+			args: concat(lavfiVideo(1999, 1001, 5, 1), []string{"-c:v", "ffv1"}), opts: Options{Downscale: 720},
 			w: 1438, h: 720, dur: 1,
 		},
 		{
@@ -298,7 +303,7 @@ func TestIntegrationVideo(t *testing.T) {
 		},
 		{
 			name: "small video is not upscaled", need: []string{"libx264"}, file: "in.mp4",
-			args: concat(lavfiVideo(640, 360, 10, 1), h264), opts: Options{Downscale720p: true},
+			args: concat(lavfiVideo(640, 360, 10, 1), h264), opts: Options{Downscale: 720},
 			copyVideo: true, w: 640, h: 360, dur: 1,
 		},
 	}
@@ -615,7 +620,7 @@ func TestIntegrationZeroCleartext(t *testing.T) {
 	// Cancel a transcode that is still running.
 	big := readFile(t, gen(t, "big.mp4", concat(lavfiVideo(1920, 1080, 30, 8),
 		[]string{"-c:v", "libx264", "-preset", "ultrafast", "-crf", "35", "-pix_fmt", "yuv420p"})...))
-	opts.Downscale720p = true
+	opts.Downscale = 720
 	j := e.submit(t, big, opts)
 	e.waitFor(t, j.ID, func(j Job) bool { return j.State == StateProcessing })
 	e.m.CancelAll()

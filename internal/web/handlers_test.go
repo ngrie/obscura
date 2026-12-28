@@ -800,7 +800,7 @@ func TestUploadValidation(t *testing.T) {
 		"duplicate field":     {{name: "title", data: []byte("a")}, {name: "title", data: []byte("b")}, file},
 		"bad tags":            {{name: "tags", data: []byte(`["a"]`)}, file},
 		"bad tags after file": {file, {name: "tags", data: []byte(`{"a": "b"}`)}},
-		"bad bool":            {{name: "downscale_720p", data: []byte("maybe")}, file},
+		"bad downscale":       {{name: "downscale", data: []byte("480")}, file},
 		"empty upload ID":     {{name: "upload_id"}, file},
 		"bad upload ID":       {{name: "upload_id", data: []byte("a b")}, file},
 		"long upload ID":      {{name: "upload_id", data: bytes.Repeat([]byte("x"), 65)}, file},
@@ -820,7 +820,7 @@ func TestUploadValidation(t *testing.T) {
 	resp := e.upload(e.client, file,
 		part{name: "title", data: []byte("My clip")},
 		part{name: "tags", data: []byte(`{"genres": ["Drama"]}`)},
-		part{name: "downscale_720p", data: []byte("true")},
+		part{name: "downscale", data: []byte("720")},
 	)
 	expectStatus(t, resp, http.StatusAccepted)
 	up := readJSON[uploadResponse](t, resp)
@@ -1041,16 +1041,15 @@ func TestParseTags(t *testing.T) {
 	}
 }
 
-func TestParseBool(t *testing.T) {
-	for _, tt := range []struct {
-		in   string
-		want bool
-	}{{"", false}, {"0", false}, {"false", false}, {"off", false}, {"no", false}, {"1", true}, {"TRUE", true}, {" on ", true}, {"yes", true}} {
-		if got, err := parseBool(tt.in); err != nil || got != tt.want {
-			t.Errorf("%q: %v %v", tt.in, got, err)
+func TestParseDownscale(t *testing.T) {
+	for in, want := range map[string]int{"": 0, "0": 0, "720": 720, "1080": 1080} {
+		if got, err := parseDownscale(in); err != nil || got != want {
+			t.Errorf("%q: %v %v", in, got, err)
 		}
 	}
-	if _, err := parseBool("2"); err == nil {
-		t.Error("2 accepted")
+	for _, bad := range []string{"true", "480", "-720", "720p"} {
+		if _, err := parseDownscale(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
 	}
 }

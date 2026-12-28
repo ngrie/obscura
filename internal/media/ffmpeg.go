@@ -45,7 +45,6 @@ const (
 
 	maxImagePixels = 200_000_000
 	maxVideoPixels = 8192 * 8192
-	downscaleEdge  = 720
 )
 
 // thumbBackground matches the UI's page background; JPEG has no alpha, so
@@ -247,28 +246,30 @@ type videoPlan struct {
 	copyVideo bool
 	copyAudio bool
 	hasAudio  bool
-	downscale bool
+	// downscale is the target length of the shorter edge, or 0 to keep the size.
+	downscale int
 }
 
 // planVideo copies H.264 8-bit yuv420p as is and transcodes everything else.
-// Downscaling only applies if the shorter edge exceeds 720 px.
-func planVideo(v, a *probeStream, downscale720p bool) videoPlan {
-	p := videoPlan{
-		downscale: downscale720p && min(v.Width, v.Height) > downscaleEdge,
-		hasAudio:  a != nil,
+// Downscaling only applies if the shorter edge exceeds the requested length.
+func planVideo(v, a *probeStream, downscale int) videoPlan {
+	p := videoPlan{hasAudio: a != nil}
+	if min(v.Width, v.Height) > downscale {
+		p.downscale = downscale
 	}
-	p.copyVideo = v.CodecName == "h264" && v.PixFmt == "yuv420p" && !p.downscale
+	p.copyVideo = v.CodecName == "h264" && v.PixFmt == "yuv420p" && p.downscale == 0
 	p.copyAudio = a != nil && a.CodecName == "aac"
 	return p
 }
 
-const (
-	// Rounds to even dimensions, which yuv420p requires.
-	evenScaleFilter = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
-	// Scales the shorter edge to at most 720 px (never up), keeps the aspect
-	// ratio and yields even dimensions for both orientations.
-	downscaleFilter = "scale='if(gt(iw,ih),-2,trunc(min(720,iw)/2)*2)':'if(gt(iw,ih),trunc(min(720,ih)/2)*2,-2)'"
-)
+// evenScaleFilter rounds to even dimensions, which yuv420p requires.
+const evenScaleFilter = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+
+// downscaleFilter scales the shorter edge to at most edge px (never up), keeps
+// the aspect ratio and yields even dimensions for both orientations.
+func downscaleFilter(edge int) string {
+	return fmt.Sprintf("scale='if(gt(iw,ih),-2,trunc(min(%[1]d,iw)/2)*2)':'if(gt(iw,ih),trunc(min(%[1]d,ih)/2)*2,-2)'", edge)
+}
 
 func (p videoPlan) args(in input, videoIndex int, out string) []string {
 	args := append([]string{}, ffmpegBase...)
@@ -280,8 +281,8 @@ func (p videoPlan) args(in input, videoIndex int, out string) []string {
 		args = append(args, "-c:v", "copy")
 	} else {
 		vf := evenScaleFilter
-		if p.downscale {
-			vf = downscaleFilter
+		if p.downscale > 0 {
+			vf = downscaleFilter(p.downscale)
 		}
 		args = append(args, "-vf", vf, "-c:v", "libx264", "-preset", "fast", "-crf", "23", "-pix_fmt", "yuv420p")
 	}
