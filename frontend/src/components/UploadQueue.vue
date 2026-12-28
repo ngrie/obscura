@@ -88,10 +88,7 @@ const canRetry = (e: QueueEntry) =>
         </button>
       </header>
       <div v-if="!expanded && jobs.busyCount > 0" class="h-0.5 bg-white/5">
-        <div
-          class="h-full bg-primary transition-[width] duration-300"
-          :style="{ width: `${overall * 100}%` }"
-        />
+        <div class="h-full bg-primary" :style="{ width: `${overall * 100}%` }" />
       </div>
       <ul
         v-if="expanded"
@@ -133,7 +130,7 @@ const canRetry = (e: QueueEntry) =>
             >
               <div
                 v-if="e.state === 'uploading'"
-                class="h-full rounded-full bg-primary transition-[width] duration-300"
+                class="h-full rounded-full bg-primary"
                 :style="{ width: `${e.progress * 100}%` }"
               />
               <div
