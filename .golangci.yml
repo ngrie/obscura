@@ -1,0 +1,56 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - gosec
+    - errorlint
+    - bodyclose
+    - noctx
+    - contextcheck
+    - gocritic
+    - revive
+    - misspell
+    - unconvert
+    - depguard
+    - forbidigo
+  settings:
+    depguard:
+      rules:
+        no-weak-rand:
+          deny:
+            - pkg: "math/rand$"
+              desc: "use crypto/rand for salts, nonces, tokens and session IDs"
+            - pkg: "math/rand/v2"
+              desc: "use crypto/rand for salts, nonces, tokens and session IDs"
+    forbidigo:
+      forbid:
+        # These spill multipart uploads (plaintext) into temp files on disk.
+        - pattern: '\.ParseMultipartForm$'
+          msg: "use r.MultipartReader(); ParseMultipartForm buffers uploads on disk"
+        - pattern: '\.FormFile$'
+          msg: "use r.MultipartReader(); FormFile buffers uploads on disk"
+        - pattern: '\.FormValue$'
+          msg: "FormValue implicitly calls ParseMultipartForm, which buffers uploads on disk"
+        - pattern: '^os\.TempDir$'
+          msg: "use the configured work dir (tmpfs) instead of the system temp dir"
+        - pattern: '^os\.CreateTemp$'
+          msg: "only allowed below the configured work dir (tmpfs); justify with nolint"
+  exclusions:
+    presets:
+      - std-error-handling
+      # Don't require doc comments that merely restate an exported name.
+      - comments
+    rules:
+      # Tests may use t.TempDir, variable paths and seeded math/rand/v2.
+      - path: _test\.go
+        linters: [gosec, forbidigo, depguard]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/ngrie/obscura

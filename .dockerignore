@@ -1,0 +1,13 @@
+# Only sources the image build needs; everything else stays out of the
+# build context (local vault data in particular).
+*
+!LICENSE
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!frontend/
+frontend/node_modules/
+internal/web/dist/
+**/*_test.go
+**/testdata/

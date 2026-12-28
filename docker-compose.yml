@@ -1,0 +1,46 @@
+services:
+  obscura:
+    # Set OBSCURA_TAG in .env to pin a version, e.g. OBSCURA_TAG=sha-1a2b3c4.
+    image: ghcr.io/ngrie/obscura:${OBSCURA_TAG:-latest}
+    container_name: obscura
+    restart: unless-stopped
+    # Must own ./data on the host (see README). Override both in .env to run
+    # as your own user instead, e.g. OBSCURA_UID=1000 and OBSCURA_GID=1000.
+    user: "${OBSCURA_UID:-10001}:${OBSCURA_GID:-10001}"
+    environment:
+      # Public URL exactly as the browser sees it (scheme, host, port if not
+      # default). Requests with any other Origin are rejected, and plain http
+      # is only accepted for localhost.
+      OBSCURA_ORIGIN: ${OBSCURA_ORIGIN:?set OBSCURA_ORIGIN to the public URL, e.g. https://obscura.example.com}
+      # Reverse proxies whose X-Forwarded-For header is trusted for per-client
+      # rate limiting: comma-separated IPs/CIDRs. For a proxy on the host this
+      # is the gateway of the container's network (see README). Empty trusts
+      # nobody, so all clients behind a proxy share one rate limit.
+      OBSCURA_TRUSTED_PROXIES: ""
+      OBSCURA_SESSION_TTL: 12h
+      # Keep in sync with the proxy's body limit, the /work size and mem_limit.
+      OBSCURA_MAX_UPLOAD: 4G
+      OBSCURA_WORKERS: 1
+      # Set in the image, repeated here because they are security-relevant:
+      OBSCURA_LISTEN_ADDR: ":8080"
+      OBSCURA_DATA_DIR: /data
+      OBSCURA_WORK_DIR: /work
+      TMPDIR: /work
+    volumes:
+      - ./data:/data
+    tmpfs:
+      # ffmpeg output exists only in RAM. Must hold the largest expected
+      # output video; counts towards mem_limit.
+      - /work:size=4G,mode=0700,uid=${OBSCURA_UID:-10001},gid=${OBSCURA_GID:-10001}
+    mem_limit: 6g # /work + 1-2 GB for Obscura and ffmpeg
+    memswap_limit: 6g # equal to mem_limit: no swap for this container
+    ulimits:
+      core: 0 # a core dump would contain the vault key
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      # Only reachable from the host; HTTPS comes from the reverse proxy.
+      - "127.0.0.1:8080:8080"
