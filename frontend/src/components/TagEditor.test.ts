@@ -79,6 +79,21 @@ describe('TagEditor', () => {
     expect(model.value).toEqual({ genre: ['Doku', 'Drama'] })
   })
 
+  it('keeps the remaining suggestions open after choosing one', async () => {
+    const { wrapper, model } = setup({ genre: ['Doku'] }, { genre: ['Doku', 'Drama', 'Natur'] })
+    const input = wrapper.get('input[data-testid="tag-input"]')
+    const options = () => wrapper.findAll('[role="option"]').map((o) => o.text())
+    await input.trigger('focus')
+    await input.setValue('dr')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(model.value).toEqual({ genre: ['Doku', 'Drama'] })
+    expect(input.attributes('aria-expanded')).toBe('true')
+    expect(options()).toEqual(['Natur'])
+    await input.trigger('blur')
+    expect(input.attributes('aria-expanded')).toBe('false')
+  })
+
   it('suggests known categories that are not used yet', async () => {
     const { wrapper } = setup({ genre: ['A'] }, { genre: ['A'], jahr: ['2024'], person: ['X'] })
     await wrapper.get('[data-testid="tag-add"]').trigger('click')

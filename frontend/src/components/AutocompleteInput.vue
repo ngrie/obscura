@@ -11,6 +11,8 @@ const props = withDefaults(
     class?: string
     inputClass?: string
     maxItems?: number
+    /** Keeps the list open after a commit, for inputs that collect several values. */
+    keepOpen?: boolean
   }>(),
   { exclude: () => [], maxItems: 8 },
 )
@@ -45,7 +47,7 @@ const showList = computed(() => open.value && matches.value.length > 0)
 
 function choose(value: string) {
   model.value = value
-  open.value = false
+  if (!props.keepOpen) open.value = false
   active.value = -1
   emit('commit', value)
 }

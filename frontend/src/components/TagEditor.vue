@@ -159,6 +159,7 @@ const knownKeys = () => Object.keys(props.known)
           v-model="row.draft"
           :suggestions="known[row.key.trim()] ?? []"
           :exclude="row.values"
+          keep-open
           :maxlength="maxValueLength"
           :placeholder="row.values.length ? '' : t('tags.values')"
           :aria-label="t('tags.addValue')"
